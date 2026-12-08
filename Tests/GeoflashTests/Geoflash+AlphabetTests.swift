@@ -1,5 +1,6 @@
-@testable import Geoflash
 import XCTest
+
+@testable import Geoflash
 
 final class GeoflashAlphabetTests: XCTestCase {
 

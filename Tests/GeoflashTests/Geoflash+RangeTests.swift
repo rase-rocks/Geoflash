@@ -1,5 +1,6 @@
-@testable import Geoflash
 import XCTest
+
+@testable import Geoflash
 
 final class GeoflashRangeTests: XCTestCase {
 
@@ -13,12 +14,15 @@ final class GeoflashRangeTests: XCTestCase {
 
     func testEqualRangeNil() {
 
+        let seed = UInt64.random(in: .min ... .max)
+        var generator = SplitMix64(seed: seed)
+
         for _ in 0..<1_000 {
-            let value = Double.random(in: Double(Int.min)...Double(Int.max))
+            let value = Double.random(in: Double(Int.min)...Double(Int.max), using: &generator)
 
             let result = Geoflash.Range(min: value, max: value)
 
-            XCTAssertNil(result)
+            XCTAssertNil(result, "seed \(seed), value \(value)")
         }
 
     }

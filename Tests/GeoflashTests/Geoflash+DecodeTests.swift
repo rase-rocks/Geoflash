@@ -1,5 +1,6 @@
-@testable import Geoflash
 import XCTest
+
+@testable import Geoflash
 
 final class GeoflashDecodeTests: XCTestCase {
 
@@ -110,23 +111,6 @@ final class GeoflashDecodeTests: XCTestCase {
 
         XCTAssertEqual(lon.min, 10.407439023256302)
         XCTAssertEqual(lon.max, 10.407440364360809)
-
-    }
-
-    func testKnownValueDecodesWithPrecision() throws {
-
-        let lat = 57.64911063015461
-        let lon = 10.40743969380855
-
-        let expected = "u4pruydqqvjk"
-
-        for i in 1...expected.count {
-            let result = try Geoflash.encode(latitude: lat,
-                                             longitude: lon,
-                                             precision: i)
-
-            XCTAssertEqual(result, String(expected.prefix(i)))
-        }
 
     }
 

@@ -116,6 +116,23 @@ final class GeoflashEncodeTests: XCTestCase {
 
     }
 
+    func testKnownValueEncodesAtEachPrecision() throws {
+
+        let lat = 57.64911063015461
+        let lon = 10.40743969380855
+
+        let expected = "u4pruydqqvjk"
+
+        for i in 1...expected.count {
+            let result = try Geoflash.encode(latitude: lat,
+                                             longitude: lon,
+                                             precision: i)
+
+            XCTAssertEqual(result, String(expected.prefix(i)), "precision \(i)")
+        }
+
+    }
+
     func testKnownExamplePrecision() throws {
 
         try [
