@@ -103,3 +103,17 @@ The precision is the number of characters in a hash. Each character adds 5 bits,
 | 10 | 1.19 m | 59.6 cm |
 | 11 | 14.9 cm | 14.9 cm |
 | 12 | 3.73 cm | 1.86 cm |
+
+## Privacy
+
+A geohash reveals a location to within its cell. At the default precision of 12 that cell is about 3.73 cm × 1.86 cm, small enough to single out a person standing in it. Hashes that share a prefix also reveal that their locations are close to each other.
+
+Before you store or send a hash, cut it to the coarsest precision the task needs. Pass a lower precision to encode, or keep a prefix of a hash you already have: a prefix is the hash of the larger cell that contains the original.
+
+```swift
+let area = try Geoflash.encode(latitude: 38.897, longitude: -77.036, precision: 6)
+// dqcjr0, a cell about 950 m wide by 610 m tall at this latitude
+
+let sameArea = String("dqcjr0bp7n74".prefix(6))
+// dqcjr0
+```

@@ -1,3 +1,4 @@
+import Foundation
 import Geoflash
 import XCTest
 
@@ -75,6 +76,25 @@ final class GeoflashDocumentationTests: XCTestCase {
         ]
 
         XCTAssertEqual(points, expected)
+
+    }
+
+    func testPrivacyExample() throws {
+
+        let area = try Geoflash.encode(latitude: 38.897, longitude: -77.036, precision: 6)
+        let sameArea = String("dqcjr0bp7n74".prefix(6))
+
+        XCTAssertEqual(area, "dqcjr0")
+        XCTAssertEqual(sameArea, area)
+
+        // About 950 m wide by 610 m tall at this latitude.
+        let bounds = try Geoflash.bounds(geohash: area)
+        let metresPerDegree = 40_075_017.0 / 360
+        let latitude = bounds.center.latitude * .pi / 180
+        let width = (bounds.longitude.max - bounds.longitude.min) * metresPerDegree
+            * cos(latitude)
+
+        XCTAssertEqual(width, 950, accuracy: 5)
 
     }
 

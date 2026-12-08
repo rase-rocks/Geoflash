@@ -10,6 +10,9 @@ extension Geoflash {
     /// // dqcjr
     /// ```
     ///
+    /// A geohash reveals the location it encodes to within its cell. Choose the coarsest
+    /// precision the task needs before you store or send one.
+    ///
     /// - Parameters:
     ///   - latitude: The latitude to be encoded (-90...90 valid values).
     ///   - longitude: The longitude to be encoded (-180...180 valid values).
