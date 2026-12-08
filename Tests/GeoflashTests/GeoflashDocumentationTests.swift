@@ -78,4 +78,41 @@ final class GeoflashDocumentationTests: XCTestCase {
 
     }
 
+    func testPrecisionTableMatchesCellSizes() throws {
+
+        // The width and height in metres that the README and DocC give for each precision.
+        let documented: [(width: Double, height: Double)] = [
+            (5_009_000, 5_001_000),
+            (1_252_000, 625_000),
+            (157_000, 156_000),
+            (39_100, 19_500),
+            (4_890, 4_880),
+            (1_220, 610),
+            (153, 153),
+            (38.2, 19.1),
+            (4.78, 4.77),
+            (1.19, 0.596),
+            (0.149, 0.149),
+            (0.0373, 0.0186)
+        ]
+
+        // Widths are along the equator. Heights are along a meridian.
+        let equator = 40_075_017.0
+        let meridian = 40_007_863.0
+
+        for (index, size) in documented.enumerated() {
+            let precision = index + 1
+            let bounds = try Geoflash.bounds(geohash: String(repeating: "s", count: precision))
+            let width = (bounds.longitude.max - bounds.longitude.min) / 360 * equator
+            let height = (bounds.latitude.max - bounds.latitude.min) / 360 * meridian
+
+            // Three significant figures are within half a percent.
+            XCTAssertEqual(width, size.width, accuracy: size.width * 0.005,
+                           "width at precision \(precision)")
+            XCTAssertEqual(height, size.height, accuracy: size.height * 0.005,
+                           "height at precision \(precision)")
+        }
+
+    }
+
 }

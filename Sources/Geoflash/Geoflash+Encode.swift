@@ -13,7 +13,8 @@ extension Geoflash {
     /// - Parameters:
     ///   - latitude: The latitude to be encoded (-90...90 valid values).
     ///   - longitude: The longitude to be encoded (-180...180 valid values).
-    ///   - precision: The count of characters to be included in the result (1...12 valid).
+    ///   - precision: The number of characters in the hash, 1...12. Each extra character makes
+    ///     the cell smaller: at the equator 12 characters cover about 3.73 cm × 1.86 cm.
     ///
     /// - Returns: The Geohash encoded string.
     ///

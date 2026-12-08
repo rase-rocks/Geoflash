@@ -84,3 +84,22 @@ bounds.center
 ```
 
 `decode(geohash:maxPointDistance:)` is deprecated. It returns the south-west corner rather than the centre. Its four corners are not a closed GeoJSON ring either. Use `bounds(geohash:)` with its `center` or `polygon` instead.
+
+## Precision
+
+The precision is the number of characters in a hash. Each character adds 5 bits, shared between longitude and latitude, so each one makes the cell smaller. Widths are at the equator; they shrink with the cosine of the latitude. Heights barely change with latitude.
+
+| Precision | Width | Height |
+|---|---|---|
+| 1 | 5,009 km | 5,001 km |
+| 2 | 1,252 km | 625 km |
+| 3 | 157 km | 156 km |
+| 4 | 39.1 km | 19.5 km |
+| 5 | 4.89 km | 4.88 km |
+| 6 | 1.22 km | 610 m |
+| 7 | 153 m | 153 m |
+| 8 | 38.2 m | 19.1 m |
+| 9 | 4.78 m | 4.77 m |
+| 10 | 1.19 m | 59.6 cm |
+| 11 | 14.9 cm | 14.9 cm |
+| 12 | 3.73 cm | 1.86 cm |
