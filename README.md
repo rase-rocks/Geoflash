@@ -53,21 +53,34 @@ let hash = try Geoflash.encode(latitude: 38.897, longitude: -77.036, precision: 
 
 ### Decoding a Geohash
 
-The following is a sample usage to decode a 12 digit geohash. A 12 digit hash has sufficient resolution to allow for the returning of a single GeoJSON point.
+`bounds(geohash:)` decodes a hash into the area it covers. Its `center` is the middle of the area. Its `polygon` is the outline as a closed [GeoJSON](https://datatracker.ietf.org/doc/html/rfc7946) linear ring of `[longitude, latitude]` positions, running counter-clockwise from the south-west corner back to it.
 
 ```swift
-let hash = "63tn3q5d84bp" // Talca, South America
-let points = try Geoflash.decode(geohash: hash)
-// [[-71.65901184082031, -35.43046312406659]]
-// Latitude: -35.43046312406659
-// Longitude: -71.65901184082031
+let bounds = try Geoflash.bounds(geohash: "63tn3q") // Talca, South America
+
+bounds.center
+// (latitude: -35.42816162109375, longitude: -71.6583251953125)
+
+bounds.polygon
+// [[-71.663818359375, -35.430908203125], [-71.65283203125, -35.430908203125],
+//  [-71.65283203125, -35.4254150390625], [-71.663818359375, -35.4254150390625],
+//  [-71.663818359375, -35.430908203125]]
 ```
 
-The `maxPointDistance` parameter can optionally be passed in to control what level of accuracy is required from the output (or the range of values in other words). The default value is a value of `0.000001` which has the effect of returning a single point for hashes of 12 digits and a polygon drawing the range of values for all lower lengths of hash.
+`contains(latitude:longitude:)` tells whether a coordinate falls inside the area. It agrees with encode: a coordinate on the southern or western edge belongs to the area, while one on the northern or eastern edge belongs to its neighbour.
 
 ```swift
-let hash = "63tn3q"
-let points = try Geoflash.decode(geohash: hash)
-// [[-71.663818359375, -35.430908203125], [-71.65283203125, -35.430908203125], [-71.65283203125, -35.4254150390625], [-71.663818359375, -35.4254150390625]]
+bounds.contains(latitude: -35.428, longitude: -71.658)
+// true
 ```
 
+A longer hash covers a smaller area.
+
+```swift
+let bounds = try Geoflash.bounds(geohash: "63tn3q5d84bp")
+
+bounds.center
+// (latitude: -35.43046304024756, longitude: -71.65901167318225)
+```
+
+`decode(geohash:maxPointDistance:)` is deprecated. It returns the south-west corner rather than the centre. Its four corners are not a closed GeoJSON ring either. Use `bounds(geohash:)` with its `center` or `polygon` instead.

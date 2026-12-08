@@ -14,7 +14,6 @@ final class GeoflashDecodeTests: XCTestCase {
 
         for invalidHash in invalidHashes {
             XCTAssertThrowsError(try Geoflash.bounds(geohash: invalidHash), invalidHash)
-            XCTAssertThrowsError(try Geoflash.decode(geohash: invalidHash), invalidHash)
         }
 
     }
@@ -65,12 +64,10 @@ final class GeoflashDecodeTests: XCTestCase {
 
         let isValid = Geoflash.validPrecisions.contains(hash.count)
             && hash.allSatisfy { Geoflash.alphabet.contains($0) }
-        let decodesToPoints = (try? Geoflash.decode(geohash: hash)) != nil
-        let decodesToBounds = (try? Geoflash.bounds(geohash: hash)) != nil
+        let decodes = (try? Geoflash.bounds(geohash: hash)) != nil
         let message = "seed \(seed), hash \(hash.debugDescription)"
 
-        XCTAssertEqual(decodesToPoints, isValid, message, file: file, line: line)
-        XCTAssertEqual(decodesToBounds, isValid, message, file: file, line: line)
+        XCTAssertEqual(decodes, isValid, message, file: file, line: line)
 
     }
 
@@ -103,7 +100,6 @@ final class GeoflashDecodeTests: XCTestCase {
         // collapses below Double precision (which previously trapped on a force unwrap).
         let longValidHash = String(repeating: "b", count: 200)
 
-        XCTAssertThrowsError(try Geoflash.decode(geohash: longValidHash))
         XCTAssertThrowsError(try Geoflash.bounds(geohash: longValidHash))
 
     }
@@ -112,11 +108,11 @@ final class GeoflashDecodeTests: XCTestCase {
 
         let validHash = "u4pruydqqvjk"
         XCTAssertEqual(validHash.count, 12)
-        XCTAssertNoThrow(try Geoflash.decode(geohash: validHash))
+        XCTAssertNoThrow(try Geoflash.bounds(geohash: validHash))
 
         let tooLongHash = validHash + "0"
         XCTAssertEqual(tooLongHash.count, 13)
-        XCTAssertThrowsError(try Geoflash.decode(geohash: tooLongHash))
+        XCTAssertThrowsError(try Geoflash.bounds(geohash: tooLongHash))
 
     }
 

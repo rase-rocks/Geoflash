@@ -133,27 +133,6 @@ final class GeoflashEncodeTests: XCTestCase {
 
     }
 
-    func testKnownExamplePrecision() throws {
-
-        try [
-            (precision: 12, expectedPoints: 1),
-            (precision: 11, expectedPoints: 4),
-            (precision: 6, expectedPoints: 4)
-        ].forEach { test in
-
-            let talca = try Geoflash.encode(latitude: talcaLatitude,
-                                            longitude: talcaLongitude,
-                                            precision: test.precision)
-
-            let points = try Geoflash.decode(geohash: talca)
-
-            XCTAssertEqual(points.count,
-                           test.expectedPoints, "Precision \(test.precision)")
-
-        }
-
-    }
-
     /// Returns a random value below or above `bounds`, at most a million away from zero.
     private func randomValue<T: RandomNumberGenerator>(
         outside bounds: ClosedRange<Double>,

@@ -55,25 +55,13 @@ func runBenchmarks() {
         return sum
     }
 
-    checksum &+= benchmark("decode to a point", operationCount: inputCount) {
-        var sum = 0
-
-        for hash in hashes {
-            let points = try? Geoflash.decode(geohash: hash)
-
-            sum &+= Int(truncatingIfNeeded: points?.first?.first?.bitPattern ?? 0)
-        }
-
-        return sum
-    }
-
     checksum &+= benchmark("decode to a polygon", operationCount: inputCount) {
         var sum = 0
 
         for hash in hashes {
-            let points = try? Geoflash.decode(geohash: hash, maxPointDistance: -1)
+            let polygon = (try? Geoflash.bounds(geohash: hash))?.polygon
 
-            sum &+= Int(truncatingIfNeeded: points?.last?.last?.bitPattern ?? 0)
+            sum &+= Int(truncatingIfNeeded: polygon?[2][1].bitPattern ?? 0)
         }
 
         return sum
@@ -82,14 +70,14 @@ func runBenchmarks() {
     // These fold in a count of acceptances, which is zero, rather than of rejections, so the
     // calibrated repeat count stays out of the checksum.
     let rejectionCount = calibratedOperationCount(checksum: &checksum) {
-        (try? Geoflash.decode(geohash: oversizedHash)) == nil ? 0 : 1
+        (try? Geoflash.bounds(geohash: oversizedHash)) == nil ? 0 : 1
     }
 
     checksum &+= benchmark("reject an 8 MB grapheme", operationCount: rejectionCount) {
         var sum = 0
 
         for _ in 0..<rejectionCount {
-            sum &+= (try? Geoflash.decode(geohash: oversizedHash)) == nil ? 0 : 1
+            sum &+= (try? Geoflash.bounds(geohash: oversizedHash)) == nil ? 0 : 1
         }
 
         return sum

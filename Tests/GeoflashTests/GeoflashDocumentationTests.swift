@@ -22,6 +22,36 @@ final class GeoflashDocumentationTests: XCTestCase {
 
     }
 
+    func testBoundsExample() throws {
+
+        let bounds = try Geoflash.bounds(geohash: "63tn3q") // Talca, South America
+
+        XCTAssertEqual(bounds.center.latitude, -35.42816162109375)
+        XCTAssertEqual(bounds.center.longitude, -71.6583251953125)
+
+        let expected = [
+            [-71.663818359375, -35.430908203125],
+            [-71.65283203125, -35.430908203125],
+            [-71.65283203125, -35.4254150390625],
+            [-71.663818359375, -35.4254150390625],
+            [-71.663818359375, -35.430908203125]
+        ]
+
+        XCTAssertEqual(bounds.polygon, expected)
+        XCTAssertTrue(bounds.contains(latitude: -35.428, longitude: -71.658))
+
+    }
+
+    func testLongerHashBoundsExample() throws {
+
+        let bounds = try Geoflash.bounds(geohash: "63tn3q5d84bp")
+
+        XCTAssertEqual(bounds.center.latitude, -35.43046304024756)
+        XCTAssertEqual(bounds.center.longitude, -71.65901167318225)
+
+    }
+
+    @available(*, deprecated)
     func testDecodingExample() throws {
 
         let hash = "63tn3q5d84bp" // Talca, South America
@@ -31,6 +61,7 @@ final class GeoflashDocumentationTests: XCTestCase {
 
     }
 
+    @available(*, deprecated)
     func testDecodingMaxPointDistanceExample() throws {
 
         let hash = "63tn3q"

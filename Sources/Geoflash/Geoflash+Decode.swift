@@ -76,11 +76,13 @@ extension Geoflash {
 
     }
 
-    /// Decodes a [Geohash](https://en.wikipedia.org/wiki/Geohash) encoded string.
+    /// Decodes a [Geohash](https://en.wikipedia.org/wiki/Geohash) into a point or the corners of
+    /// the area it covers.
     ///
-    /// To be a valid Geohash the `String` passed must contain only digits 0-9 and lower case
-    /// letters from the set `bcdefghjkmnpqrstuvwxyz`. This is the English language alphabet,
-    /// excluding the letters `a`, `i`, `l` and `o`, and must be between 1 and 12 characters long.
+    /// Use ``bounds(geohash:)`` instead, with its ``Bounds/center`` for a point or its
+    /// ``Bounds/polygon`` for the outline. The point this returns is the south-west corner rather
+    /// than the centre. Its four corners do not close the ring, so they are not a valid GeoJSON
+    /// polygon.
     ///
     /// ```swift
     /// let hash = "63tn3q5d84bp" // Talca, South America
@@ -89,34 +91,37 @@ extension Geoflash {
     /// ```
     ///
     /// - Parameters:
-    ///   - geohash: The `String` value to attempt to decode.
-    ///   - maxPointDistance: The largest span, in degrees, that a decoded range may cover
-    ///     before a bounding polygon is returned instead of a single point. Defaults to
-    ///     `0.000001`, which yields a single point for 12 character hashes and a polygon otherwise.
+    ///   - geohash: The geohash to decode. ``bounds(geohash:)`` describes a valid one.
+    ///   - maxPointDistance: The largest span, in degrees, that the area may cover on either
+    ///     axis before the corners are returned instead of a single point. The default of
+    ///     `0.000001` gives a single point for 12 character hashes and the corners otherwise.
+    ///     Positive infinity always gives a single point. NaN, zero, negative values and
+    ///     negative infinity always give the corners.
     ///
-    /// - Returns: An array of [GeoJSON](https://datatracker.ietf.org/doc/html/rfc7946)
-    ///   encoded `[longitude, latitude]` coordinates. A single point when the decoded range is
-    ///   within `maxPointDistance`, otherwise the four corners of the bounding polygon.
+    /// - Returns: `[longitude, latitude]` positions: the south-west corner alone when the area
+    ///   spans no more than `maxPointDistance` on both axes, otherwise the four corners running
+    ///   counter-clockwise from the south-west.
     ///
-    /// - Throws: ``Geoflash/CodingError/invalidGeohash`` when passed an invalid geohash.
+    /// - Throws: ``Geoflash/CodingError/invalidGeohash`` when `geohash` is not valid.
+    @available(*, deprecated, message: "Use bounds(geohash:) with its center or polygon.")
     public static func decode(
         geohash: String,
         maxPointDistance: Double = 0.000001
     ) throws -> [[Double]] {
 
-        let range = try bounds(geohash: geohash)
+        let area = try bounds(geohash: geohash)
 
         let pointDistance = max(
-            abs(range.latitude.max - range.latitude.min),
-            abs(range.longitude.max - range.longitude.min)
+            abs(area.latitude.max - area.latitude.min),
+            abs(area.longitude.max - area.longitude.min)
         )
 
         return pointDistance <= maxPointDistance
-            ? [[range.longitude.min, range.latitude.min]]
-            : [[range.longitude.min, range.latitude.min],
-               [range.longitude.max, range.latitude.min],
-               [range.longitude.max, range.latitude.max],
-               [range.longitude.min, range.latitude.max]]
+            ? [[area.longitude.min, area.latitude.min]]
+            : [[area.longitude.min, area.latitude.min],
+               [area.longitude.max, area.latitude.min],
+               [area.longitude.max, area.latitude.max],
+               [area.longitude.min, area.latitude.max]]
 
     }
 
