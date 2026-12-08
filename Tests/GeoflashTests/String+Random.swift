@@ -49,11 +49,20 @@ extension String {
 
 extension String {
 
-    public static func random(in range: Range<Int>) -> String {
+    /// Returns a string of random characters whose length is drawn from `range`.
+    ///
+    /// The characters come from ``allCharacters``. Pass a seeded `generator` to make the
+    /// result reproducible.
+    static func random<T: RandomNumberGenerator>(
+        in range: Range<Int>,
+        using generator: inout T
+    ) -> String {
 
-        guard let max = range.randomElement() else { return "" }
+        guard let length = range.randomElement(using: &generator) else { return "" }
 
-        let chars = (0..<max).compactMap { _ in allCharacters.randomElement() }
+        let chars = (0..<length).compactMap { _ in
+            allCharacters.randomElement(using: &generator)
+        }
 
         return String(chars)
 

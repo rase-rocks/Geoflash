@@ -20,11 +20,56 @@ final class GeoflashDecodeTests: XCTestCase {
 
     func testFuzzing() {
 
-        for _ in 0...1_000 {
-            let hash = String.random(in: 0..<1_000)
+        let seed = UInt64.random(in: .min ... .max)
+        var generator = SplitMix64(seed: seed)
 
-            XCTAssertThrowsError(try Geoflash.decode(geohash: hash))
+        for _ in 0..<1_000 {
+            let hash = String.random(in: 0..<1_000, using: &generator)
+
+            assertDecodeAgreesWithOracle(hash, seed: seed)
         }
+
+    }
+
+    func testFuzzingNearValidHashes() {
+
+        let seed = UInt64.random(in: .min ... .max)
+        var generator = SplitMix64(seed: seed)
+
+        // Random strings are almost never valid hashes. These sit around the valid lengths
+        // and are mostly alphabet characters with the odd intruder, so decode is asked to
+        // accept about as often as it is asked to reject.
+        for _ in 0..<1_000 {
+            let length = Int.random(in: 0..<16, using: &generator)
+            let chars = (0..<length).compactMap { _ in
+                Int.random(in: 0..<20, using: &generator) == 0
+                    ? String.allCharacters.randomElement(using: &generator)
+                    : Geoflash.alphabet.randomElement(using: &generator)
+            }
+
+            assertDecodeAgreesWithOracle(String(chars), seed: seed)
+        }
+
+    }
+
+    /// Asserts that decode succeeds exactly when `hash` is valid.
+    ///
+    /// A hash is valid when it has 1 to 12 characters, every one of them from the alphabet.
+    private func assertDecodeAgreesWithOracle(
+        _ hash: String,
+        seed: UInt64,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+
+        let isValid = Geoflash.validPrecisions.contains(hash.count)
+            && hash.allSatisfy { Geoflash.alphabet.contains($0) }
+        let decodesToPoints = (try? Geoflash.decode(geohash: hash)) != nil
+        let decodesToRange = (try? Geoflash.decode(rangeOf: hash)) != nil
+        let message = "seed \(seed), hash \(hash.debugDescription)"
+
+        XCTAssertEqual(decodesToPoints, isValid, message, file: file, line: line)
+        XCTAssertEqual(decodesToRange, isValid, message, file: file, line: line)
 
     }
 
