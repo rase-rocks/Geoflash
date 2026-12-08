@@ -137,16 +137,6 @@ final class GeoflashEncodeTests: XCTestCase {
 
     }
 
-    func testPerformance() throws {
-
-        measure {
-            let _ = try! Geoflash.encode(latitude: talcaLatitude,
-                                         longitude: talcaLongitude,
-                                         precision: 12)
-        }
-
-    }
-
     /// Returns a random value below or above `bounds`, at most a million away from zero.
     private func randomValue<T: RandomNumberGenerator>(
         outside bounds: ClosedRange<Double>,

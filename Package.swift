@@ -15,6 +15,10 @@ let package = Package(
     targets: [
         .target(
             name: "Geoflash"),
+        .executableTarget(
+            name: "GeoflashBenchmarks",
+            dependencies: ["Geoflash"],
+            path: "Benchmarks/GeoflashBenchmarks"),
         .testTarget(
             name: "GeoflashTests",
             dependencies: ["Geoflash"]),
