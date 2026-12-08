@@ -4,6 +4,8 @@ import Geoflash
 ///
 /// Each benchmark runs five times over the same seeded inputs and reports its best time per
 /// operation. Every result is folded into the checksum, so the optimiser cannot delete the work.
+/// The checksum depends only on the results, so it stays the same across rewrites that give the
+/// same output.
 @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
 func runBenchmarks() {
 
@@ -65,15 +67,17 @@ func runBenchmarks() {
         return sum
     }
 
+    // These fold in a count of acceptances, which is zero, rather than of rejections, so the
+    // calibrated repeat count stays out of the checksum.
     let rejectionCount = calibratedOperationCount(checksum: &checksum) {
-        (try? Geoflash.decode(geohash: oversizedHash)) == nil ? 1 : 0
+        (try? Geoflash.decode(geohash: oversizedHash)) == nil ? 0 : 1
     }
 
     checksum &+= benchmark("reject an 8 MB grapheme", operationCount: rejectionCount) {
         var sum = 0
 
         for _ in 0..<rejectionCount {
-            sum &+= (try? Geoflash.decode(geohash: oversizedHash)) == nil ? 1 : 0
+            sum &+= (try? Geoflash.decode(geohash: oversizedHash)) == nil ? 0 : 1
         }
 
         return sum
