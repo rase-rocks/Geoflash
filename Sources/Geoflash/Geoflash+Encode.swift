@@ -31,10 +31,14 @@ extension Geoflash {
             validPrecisions.contains(precision)
         else { throw CodingError.invalidEncodeArguments }
 
+        // Each axis keeps its lower bound with half its width, rather than both bounds. The
+        // midpoint is then one add, while halving the width runs beside the chain of dependent
+        // steps instead of inside it. Every value is a multiple of the width over a power of
+        // two, so the arithmetic is exact and matches (min + max) / 2 bit for bit.
         var latMin = lat.min
-        var latMax = lat.max
         var lonMin = lon.min
-        var lonMax = lon.max
+        var latHalf = (lat.max - lat.min) / 2
+        var lonHalf = (lon.max - lon.min) / 2
         var bits: UInt64 = 0
         let bitCount = precision * bitsPerCharacter
         var position = 0
@@ -44,22 +48,22 @@ extension Geoflash {
         // bits of a random location are unpredictable, so branches would mispredict. A
         // coordinate equal to the midpoint takes the upper half.
         while position < bitCount {
-            let lonMean = (lonMin + lonMax) / 2
+            let lonMean = lonMin + lonHalf
             let isUpperLon = longitude >= lonMean
 
             bits = bits << 1 | (isUpperLon ? 1 : 0)
             lonMin = isUpperLon ? lonMean : lonMin
-            lonMax = isUpperLon ? lonMax : lonMean
+            lonHalf /= 2
             position += 1
 
             guard position < bitCount else { break }
 
-            let latMean = (latMin + latMax) / 2
+            let latMean = latMin + latHalf
             let isUpperLat = latitude >= latMean
 
             bits = bits << 1 | (isUpperLat ? 1 : 0)
             latMin = isUpperLat ? latMean : latMin
-            latMax = isUpperLat ? latMax : latMean
+            latHalf /= 2
             position += 1
         }
 
