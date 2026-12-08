@@ -7,15 +7,26 @@ import XCTest
 final class GeoflashDeprecatedDecodeTests: XCTestCase {
 
     @available(*, deprecated)
-    func testThrowsExactlyWhenBoundsThrows() {
+    func testThrowsWhatBoundsThrows() {
 
         let hashes = ["", "notahash", "u4aruydqqvj", "u4pruydqqvjk0", "u4pruydqqvjk", "0", "zz"]
 
         for hash in hashes {
-            let decodes = (try? Geoflash.decode(geohash: hash)) != nil
-            let boundsDecodes = (try? Geoflash.bounds(geohash: hash)) != nil
+            let result = Result { () throws(Geoflash.CodingError) in
+                try Geoflash.decode(geohash: hash)
+            }
+            let boundsResult = Result { () throws(Geoflash.CodingError) in
+                try Geoflash.bounds(geohash: hash)
+            }
 
-            XCTAssertEqual(decodes, boundsDecodes, hash)
+            switch (result, boundsResult) {
+            case (.success, .success):
+                break
+            case let (.failure(error), .failure(boundsError)):
+                XCTAssertEqual(error, boundsError, hash)
+            default:
+                XCTFail("decode and bounds disagree on \(hash)")
+            }
         }
 
     }

@@ -17,19 +17,18 @@ extension Geoflash {
     ///
     /// - Returns: The Geohash encoded string.
     ///
-    /// - Throws: ``Geoflash/CodingError/invalidEncodeArguments`` when the latitude, longitude
-    ///   or precision falls outside its valid range.
+    /// - Throws: ``Geoflash/CodingError/invalidLatitude``,
+    ///   ``Geoflash/CodingError/invalidLongitude`` or ``Geoflash/CodingError/invalidPrecision``
+    ///   for the first argument outside its valid range, checked in that order.
     public static func encode(
         latitude: Double,
         longitude: Double,
         precision: Int = 12
-    ) throws -> String {
+    ) throws(CodingError) -> String {
 
-        guard
-            lat.contains(value: latitude),
-            lon.contains(value: longitude),
-            validPrecisions.contains(precision)
-        else { throw CodingError.invalidEncodeArguments }
+        guard lat.contains(value: latitude) else { throw .invalidLatitude }
+        guard lon.contains(value: longitude) else { throw .invalidLongitude }
+        guard validPrecisions.contains(precision) else { throw .invalidPrecision }
 
         // Each axis keeps its lower bound with half its width, rather than both bounds. The
         // midpoint is then one add, while halving the width runs beside the chain of dependent

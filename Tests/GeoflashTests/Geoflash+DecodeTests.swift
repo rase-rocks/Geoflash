@@ -6,15 +6,30 @@ final class GeoflashDecodeTests: XCTestCase {
 
     func testInvalidGeohashes() {
 
-        let invalidHashes = [
-            "",
-            "notahash",
-            "u4aruydqqvj"
+        let cases: [(hash: String, error: Geoflash.CodingError)] = [
+            ("", .invalidLength),
+            ("u4pruydqqvjk0", .invalidLength),
+            (String(repeating: "b", count: 200), .invalidLength),
+            ("notahash", .invalidCharacter),
+            ("u4aruydqqvj", .invalidCharacter),
+            ("U4PRUYDQQVJK", .invalidCharacter),
+            ("u4pr ydqqvjk", .invalidCharacter),
+            ("ééééé", .invalidCharacter)
         ]
 
-        for invalidHash in invalidHashes {
-            XCTAssertThrowsError(try Geoflash.bounds(geohash: invalidHash), invalidHash)
+        for (hash, error) in cases {
+            assertThrows(error, try Geoflash.bounds(geohash: hash), hash.debugDescription)
         }
+
+    }
+
+    func testLengthIsCheckedBeforeCharacters() {
+
+        // Thirteen characters, one of them invalid.
+        assertThrows(.invalidLength, try Geoflash.bounds(geohash: "u4aruydqqvjk0"))
+
+        // Seven two byte characters are fourteen UTF-8 bytes.
+        assertThrows(.invalidLength, try Geoflash.bounds(geohash: "ééééééé"))
 
     }
 
@@ -52,9 +67,12 @@ final class GeoflashDecodeTests: XCTestCase {
 
     }
 
-    /// Asserts that decode succeeds exactly when `hash` is valid.
+    /// Asserts that decode succeeds exactly when `hash` is valid, otherwise throws the error the
+    /// checks give in order.
     ///
-    /// A hash is valid when it has 1 to 12 characters, every one of them from the alphabet.
+    /// A hash is valid when it has 1 to 12 characters, every one of them from the alphabet. An
+    /// invalid hash throws `invalidLength` when it has fewer than 1 or more than 12 UTF-8 bytes,
+    /// otherwise `invalidCharacter`.
     private func assertDecodeAgreesWithOracle(
         _ hash: String,
         seed: UInt64,
@@ -64,10 +82,20 @@ final class GeoflashDecodeTests: XCTestCase {
 
         let isValid = Geoflash.validPrecisions.contains(hash.count)
             && hash.allSatisfy { Geoflash.alphabet.contains($0) }
-        let decodes = (try? Geoflash.bounds(geohash: hash)) != nil
         let message = "seed \(seed), hash \(hash.debugDescription)"
 
-        XCTAssertEqual(decodes, isValid, message, file: file, line: line)
+        do {
+            _ = try Geoflash.bounds(geohash: hash)
+
+            XCTAssertTrue(isValid, message, file: file, line: line)
+        } catch {
+            let expected: Geoflash.CodingError = Geoflash.validPrecisions.contains(hash.utf8.count)
+                ? .invalidCharacter
+                : .invalidLength
+
+            XCTAssertFalse(isValid, message, file: file, line: line)
+            XCTAssertEqual(error, expected, message, file: file, line: line)
+        }
 
     }
 
@@ -100,7 +128,7 @@ final class GeoflashDecodeTests: XCTestCase {
         // collapses below Double precision (which previously trapped on a force unwrap).
         let longValidHash = String(repeating: "b", count: 200)
 
-        XCTAssertThrowsError(try Geoflash.bounds(geohash: longValidHash))
+        assertThrows(.invalidLength, try Geoflash.bounds(geohash: longValidHash))
 
     }
 
@@ -112,7 +140,7 @@ final class GeoflashDecodeTests: XCTestCase {
 
         let tooLongHash = validHash + "0"
         XCTAssertEqual(tooLongHash.count, 13)
-        XCTAssertThrowsError(try Geoflash.bounds(geohash: tooLongHash))
+        assertThrows(.invalidLength, try Geoflash.bounds(geohash: tooLongHash))
 
     }
 

@@ -18,15 +18,17 @@ extension Geoflash {
     ///
     /// - Returns: The latitudes and longitudes the geohash covers.
     ///
-    /// - Throws: ``Geoflash/CodingError/invalidGeohash`` when `geohash` is not valid.
-    public static func bounds(geohash: String) throws -> Bounds {
+    /// - Throws: ``Geoflash/CodingError/invalidLength`` when `geohash` has fewer than 1 or more
+    ///   than 12 UTF-8 bytes, otherwise ``Geoflash/CodingError/invalidCharacter`` when one of its
+    ///   characters is outside the alphabet.
+    public static func bounds(geohash: String) throws(CodingError) -> Bounds {
 
         let bytes = geohash.utf8
 
         // Valid hashes are ASCII, so the UTF-8 count is the character count. Reading it first
         // rejects oversized input without walking it.
         guard validPrecisions.contains(bytes.count) else {
-            throw CodingError.invalidGeohash
+            throw .invalidLength
         }
 
         var bits: UInt64 = 0
@@ -35,7 +37,7 @@ extension Geoflash {
             let value = decodeTable[Int(byte)]
 
             guard value >= 0 else {
-                throw CodingError.invalidGeohash
+                throw .invalidCharacter
             }
 
             bits = bits << bitsPerCharacter | UInt64(value)
@@ -102,12 +104,12 @@ extension Geoflash {
     ///   spans no more than `maxPointDistance` on both axes, otherwise the four corners running
     ///   counter-clockwise from the south-west.
     ///
-    /// - Throws: ``Geoflash/CodingError/invalidGeohash`` when `geohash` is not valid.
+    /// - Throws: The errors ``bounds(geohash:)`` throws.
     @available(*, deprecated, message: "Use bounds(geohash:) with its center or polygon.")
     public static func decode(
         geohash: String,
         maxPointDistance: Double = 0.000001
-    ) throws -> [[Double]] {
+    ) throws(CodingError) -> [[Double]] {
 
         let area = try bounds(geohash: geohash)
 

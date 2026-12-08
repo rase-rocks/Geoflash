@@ -14,8 +14,9 @@ final class GeoflashEncodeTests: XCTestCase {
         for _ in 0..<1_000 {
             let latitude = randomValue(outside: -90...90, using: &generator)
 
-            XCTAssertThrowsError(try Geoflash.encode(latitude: latitude, longitude: 0),
-                                 "seed \(seed), latitude \(latitude)")
+            assertThrows(.invalidLatitude,
+                         try Geoflash.encode(latitude: latitude, longitude: 0),
+                         "seed \(seed), latitude \(latitude)")
         }
 
     }
@@ -28,8 +29,9 @@ final class GeoflashEncodeTests: XCTestCase {
         for _ in 0..<1_000 {
             let longitude = randomValue(outside: -180...180, using: &generator)
 
-            XCTAssertThrowsError(try Geoflash.encode(latitude: 0, longitude: longitude),
-                                 "seed \(seed), longitude \(longitude)")
+            assertThrows(.invalidLongitude,
+                         try Geoflash.encode(latitude: 0, longitude: longitude),
+                         "seed \(seed), longitude \(longitude)")
         }
 
     }
@@ -44,10 +46,11 @@ final class GeoflashEncodeTests: XCTestCase {
                 ? Int.random(in: Int.min...0, using: &generator)
                 : Int.random(in: 13...Int.max, using: &generator)
 
-            XCTAssertThrowsError(try Geoflash.encode(latitude: talcaLatitude,
-                                                     longitude: talcaLongitude,
-                                                     precision: precision),
-                                 "seed \(seed), precision \(precision)")
+            assertThrows(.invalidPrecision,
+                         try Geoflash.encode(latitude: talcaLatitude,
+                                             longitude: talcaLongitude,
+                                             precision: precision),
+                         "seed \(seed), precision \(precision)")
         }
 
     }
@@ -57,29 +60,42 @@ final class GeoflashEncodeTests: XCTestCase {
         // Each case breaks one argument and keeps the others valid, so every check is
         // tested on its own. The parentheses matter: -90.0.nextDown is -(90.0.nextDown),
         // which is a valid latitude.
-        let cases: [(latitude: Double, longitude: Double, precision: Int)] = [
-            (.nan, 0, 12),
-            (.infinity, 0, 12),
-            (-.infinity, 0, 12),
-            (90.0.nextUp, 0, 12),
-            ((-90.0).nextDown, 0, 12),
-            (0, .nan, 12),
-            (0, .infinity, 12),
-            (0, -.infinity, 12),
-            (0, 180.0.nextUp, 12),
-            (0, (-180.0).nextDown, 12),
-            (0, 0, 0),
-            (0, 0, 13),
-            (0, 0, .min),
-            (0, 0, .max)
+        let cases: [(latitude: Double, longitude: Double, precision: Int,
+                     error: Geoflash.CodingError)] = [
+            (.nan, 0, 12, .invalidLatitude),
+            (.infinity, 0, 12, .invalidLatitude),
+            (-.infinity, 0, 12, .invalidLatitude),
+            (90.0.nextUp, 0, 12, .invalidLatitude),
+            ((-90.0).nextDown, 0, 12, .invalidLatitude),
+            (0, .nan, 12, .invalidLongitude),
+            (0, .infinity, 12, .invalidLongitude),
+            (0, -.infinity, 12, .invalidLongitude),
+            (0, 180.0.nextUp, 12, .invalidLongitude),
+            (0, (-180.0).nextDown, 12, .invalidLongitude),
+            (0, 0, 0, .invalidPrecision),
+            (0, 0, 13, .invalidPrecision),
+            (0, 0, .min, .invalidPrecision),
+            (0, 0, .max, .invalidPrecision)
         ]
 
-        for (latitude, longitude, precision) in cases {
-            XCTAssertThrowsError(try Geoflash.encode(latitude: latitude,
-                                                     longitude: longitude,
-                                                     precision: precision),
-                                 "\(latitude), \(longitude), precision \(precision)")
+        for (latitude, longitude, precision, error) in cases {
+            assertThrows(error,
+                         try Geoflash.encode(latitude: latitude,
+                                             longitude: longitude,
+                                             precision: precision),
+                         "\(latitude), \(longitude), precision \(precision)")
         }
+
+    }
+
+    func testChecksRunLatitudeThenLongitudeThenPrecision() {
+
+        assertThrows(.invalidLatitude,
+                     try Geoflash.encode(latitude: 91, longitude: 181, precision: 13))
+        assertThrows(.invalidLatitude,
+                     try Geoflash.encode(latitude: .nan, longitude: 181))
+        assertThrows(.invalidLongitude,
+                     try Geoflash.encode(latitude: 0, longitude: 181, precision: 13))
 
     }
 
