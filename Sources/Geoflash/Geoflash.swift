@@ -1,5 +1,3 @@
-import Foundation
-
 /// Geohash is a [public domain](https://en.wikipedia.org/wiki/Public_domain)
 /// [geocode system](https://en.wikipedia.org/wiki/Geocode#Geocode_system) invented in 2008 by
 /// Gustavo Niemeyer which encodes a geographic location into a short string of letters and digits.

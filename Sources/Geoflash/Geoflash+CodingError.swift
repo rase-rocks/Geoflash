@@ -1,5 +1,3 @@
-import Foundation
-
 extension Geoflash {
 
     /// Errors that can be thrown during encoding/decoding a geohash.

@@ -1,5 +1,3 @@
-import Foundation
-
 extension Geoflash {
 
     /// Narrows a range towards one half based on a single decoded bit.

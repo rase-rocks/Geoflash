@@ -1,5 +1,3 @@
-import Foundation
-
 extension Geoflash {
 
     /// A range for the purposes of expressing min/max values.

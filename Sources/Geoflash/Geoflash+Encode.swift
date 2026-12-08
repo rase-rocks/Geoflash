@@ -1,5 +1,3 @@
-import Foundation
-
 extension Geoflash {
 
     static let lat = Geoflash.Range(unchecked: -90.0, max: 90.0)

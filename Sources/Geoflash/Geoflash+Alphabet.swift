@@ -1,5 +1,3 @@
-import Foundation
-
 extension Geoflash {
 
     /// The number of bits used to represent each character in the 32 character alphabet.
