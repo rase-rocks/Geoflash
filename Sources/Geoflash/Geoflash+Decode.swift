@@ -38,9 +38,9 @@ extension Geoflash {
                 throw CodingError.invalidGeohash
             }
 
-            // Read the padSize bits of each character most significant bit first,
-            // alternating between the longitude and latitude ranges.
-            for shift in stride(from: padSize - 1, through: 0, by: -1) {
+            // Read the bits of each character most significant bit first, alternating between
+            // the longitude and latitude ranges.
+            for shift in stride(from: bitsPerCharacter - 1, through: 0, by: -1) {
                 let bit = (value >> shift) & 1 == 1
 
                 if isEven {

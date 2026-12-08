@@ -1,9 +1,5 @@
 extension Geoflash {
 
-    static let lat = Geoflash.Range(unchecked: -90.0, max: 90.0)
-    static let lon = Geoflash.Range(unchecked: -180.0, max: 180.0)
-    static let validPrecisions = 1...12
-
     /// Encode latitude/longitude as [Geohash](https://en.wikipedia.org/wiki/Geohash).
     ///
     /// ```swift
@@ -59,7 +55,7 @@ extension Geoflash {
                 : (mean, range.max)
 
             if !isLow {
-                let mask = 0b10000 >> count
+                let mask = (1 << (bitsPerCharacter - 1)) >> count
                 char |= mask
             }
 
@@ -77,7 +73,7 @@ extension Geoflash {
             isEven = !isEven
             count += 1
 
-            if count == 5 {
+            if count == bitsPerCharacter {
                 hash[pos] = alphabet[char]
                 pos += 1
                 count = 0
