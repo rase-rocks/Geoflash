@@ -1,7 +1,7 @@
 extension Geoflash {
 
     /// A range for the purposes of expressing min/max values.
-    public struct Range {
+    public struct Range: Sendable, Hashable {
 
         /// The minimum possible value.
         public let min: Double
