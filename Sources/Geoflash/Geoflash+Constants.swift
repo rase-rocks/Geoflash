@@ -39,12 +39,4 @@ extension Geoflash {
 
     }()
 
-    /// A `Dictionary` mapping each alphabet `Character` to its 0...31 value.
-    ///
-    /// Decoding reads the ``bitsPerCharacter`` bits of each value directly, so no intermediate
-    /// string representation is required.
-    static let alphabetMap = alphabet
-        .enumerated()
-        .reduce(into: [Character: Int]()) { $0[$1.element] = $1.offset }
-
 }

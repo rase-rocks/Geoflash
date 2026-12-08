@@ -1,59 +1,63 @@
 extension Geoflash {
 
-    /// Narrows a range towards one half based on a single decoded bit.
+    /// Decodes a hash into the latitudes and longitudes its cell covers.
     ///
-    /// - Parameters:
-    ///   - range: The range to subdivide.
-    ///   - bit: When `true` the upper half is selected, otherwise the lower half.
+    /// The bounds are exact. Every bound is a multiple of 180 or 360 divided by a power of two
+    /// whose numerator stays below 2^39, so a `Double` holds it exactly. Bisection gives the same
+    /// values bit for bit.
     ///
-    /// - Returns: The selected half, or the unchanged `range` if it can no longer be
-    ///   subdivided within `Double` precision.
-    static func decodeReducer(
-        range: Geoflash.Range,
-        bit: Bool
-    ) -> Geoflash.Range {
-
-        let mean = (range.min + range.max) / 2
-
-        return bit
-            ? (Geoflash.Range(min: mean, max: range.max) ?? range)
-            : (Geoflash.Range(min: range.min, max: mean) ?? range)
-
-    }
-
+    /// - Throws: ``Geoflash/CodingError/invalidGeohash`` when `hash` is not 1 to 12 characters
+    ///   from the ``alphabet``.
     static func decode(
         rangeOf hash: String
     ) throws -> (latitude: Geoflash.Range, longitude: Geoflash.Range) {
 
-        guard validPrecisions.contains(hash.count) else {
+        let bytes = hash.utf8
+
+        // Valid hashes are ASCII, so the UTF-8 count is the character count. Reading it first
+        // rejects oversized input without walking it.
+        guard validPrecisions.contains(bytes.count) else {
             throw CodingError.invalidGeohash
         }
 
-        var latRange = lat
-        var lonRange = lon
-        var isEven = true
+        var bits: UInt64 = 0
 
-        for char in hash {
-            guard let value = alphabetMap[char] else {
+        for byte in bytes {
+            let value = decodeTable[Int(byte)]
+
+            guard value >= 0 else {
                 throw CodingError.invalidGeohash
             }
 
-            // Read the bits of each character most significant bit first, alternating between
-            // the longitude and latitude ranges.
-            for shift in stride(from: bitsPerCharacter - 1, through: 0, by: -1) {
-                let bit = (value >> shift) & 1 == 1
-
-                if isEven {
-                    lonRange = decodeReducer(range: lonRange, bit: bit)
-                } else {
-                    latRange = decodeReducer(range: latRange, bit: bit)
-                }
-
-                isEven.toggle()
-            }
+            bits = bits << bitsPerCharacter | UInt64(value)
         }
 
-        return (latitude: latRange, longitude: lonRange)
+        let bitCount = bytes.count * bitsPerCharacter
+        var lonIndex: UInt64 = 0
+        var latIndex: UInt64 = 0
+        var position = 0
+
+        // Bits alternate longitude then latitude from the most significant end. Taking one of
+        // each per pass keeps a parity branch out of the loop.
+        while position < bitCount {
+            lonIndex = lonIndex << 1 | (bits >> (bitCount - 1 - position) & 1)
+            position += 1
+
+            guard position < bitCount else { break }
+
+            latIndex = latIndex << 1 | (bits >> (bitCount - 1 - position) & 1)
+            position += 1
+        }
+
+        let lonStep = 360 / Double(UInt64(1) << ((bitCount + 1) / 2))
+        let latStep = 180 / Double(UInt64(1) << (bitCount / 2))
+        let lonMin = -180 + Double(lonIndex) * lonStep
+        let latMin = -90 + Double(latIndex) * latStep
+
+        return (
+            latitude: Range(unchecked: latMin, max: latMin + latStep),
+            longitude: Range(unchecked: lonMin, max: lonMin + lonStep)
+        )
 
     }
 
