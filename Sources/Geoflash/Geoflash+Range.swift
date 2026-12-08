@@ -38,11 +38,17 @@ extension Geoflash {
 
         }
 
-        /// Determine if the passed `value` argument is contained within this instance.
+        /// Returns a Boolean value indicating whether `value` lies between ``min`` and ``max``,
+        /// both included.
         ///
-        /// - Parameter value: The value to be checked.
+        /// Both ends count, so neighbouring geohash cells share their edge values. To learn
+        /// which cell a coordinate belongs to, use
+        /// ``Geoflash/Bounds/contains(latitude:longitude:)``, which gives each edge to one cell
+        /// only, as encode does.
         ///
-        /// - Returns: A truthy value if the `value` passed is contained with the instance.
+        /// - Parameter value: The value to check.
+        ///
+        /// - Returns: `true` when `min <= value` and `value <= max`; `false` for NaN.
         public func contains(value: Double) -> Bool {
             return (min...max).contains(value)
         }

@@ -46,6 +46,18 @@ final class GeoflashRangeTests: XCTestCase {
 
     }
 
+    func testContainsIncludesBothEnds() {
+
+        let range = Geoflash.Range(unchecked: 10, max: 20)
+
+        XCTAssertTrue(range.contains(value: 10))
+        XCTAssertTrue(range.contains(value: 20))
+        XCTAssertFalse(range.contains(value: 10.nextDown))
+        XCTAssertFalse(range.contains(value: 20.nextUp))
+        XCTAssertFalse(range.contains(value: .nan))
+
+    }
+
     func testContains() {
 
         let baseRange = -90...90
