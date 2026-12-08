@@ -25,63 +25,56 @@ extension Geoflash {
         precision: Int = 12
     ) throws -> String {
 
-        var lat = Geoflash.lat
-        var lon = Geoflash.lon
-
         guard
             lat.contains(value: latitude),
             lon.contains(value: longitude),
             validPrecisions.contains(precision)
         else { throw CodingError.invalidEncodeArguments }
 
-        var hash = Array(repeating: "a" as Character,
-                         count: precision)
+        var latMin = lat.min
+        var latMax = lat.max
+        var lonMin = lon.min
+        var lonMax = lon.max
+        var bits: UInt64 = 0
+        let bitCount = precision * bitsPerCharacter
+        var position = 0
 
-        var isEven = true
-        var char = 0
-        var count = 0
-        var pos = 0
+        // Each pass takes one longitude bit then one latitude bit, so no parity branch sits in
+        // the loop. Ternaries rather than if/else let the compiler emit conditional moves: the
+        // bits of a random location are unpredictable, so branches would mispredict. A
+        // coordinate equal to the midpoint takes the upper half.
+        while position < bitCount {
+            let lonMean = (lonMin + lonMax) / 2
+            let isUpperLon = longitude >= lonMean
 
-        func compare(
-            range: Geoflash.Range,
-            source: Double
-        ) -> Geoflash.Range {
+            bits = bits << 1 | (isUpperLon ? 1 : 0)
+            lonMin = isUpperLon ? lonMean : lonMin
+            lonMax = isUpperLon ? lonMax : lonMean
+            position += 1
 
-            let mean = (range.min + range.max) / 2
-            let isLow = source < mean
+            guard position < bitCount else { break }
 
-            let (min, max) = isLow
-                ? (range.min, mean)
-                : (mean, range.max)
+            let latMean = (latMin + latMax) / 2
+            let isUpperLat = latitude >= latMean
 
-            if !isLow {
-                let mask = (1 << (bitsPerCharacter - 1)) >> count
-                char |= mask
-            }
-
-            return Range(unchecked: min, max: max)
-
+            bits = bits << 1 | (isUpperLat ? 1 : 0)
+            latMin = isUpperLat ? latMean : latMin
+            latMax = isUpperLat ? latMax : latMean
+            position += 1
         }
 
-        repeat {
-            if isEven {
-                lon = compare(range: lon, source: longitude)
-            } else {
-                lat = compare(range: lat, source: latitude)
+        let characterMask: UInt64 = (1 << bitsPerCharacter) - 1
+
+        // Writing ASCII bytes straight into the string's storage skips building a [Character].
+        return String(unsafeUninitializedCapacity: precision) { buffer in
+            for index in 0..<precision {
+                let shift = (precision - 1 - index) * bitsPerCharacter
+
+                buffer[index] = alphabetBytes[Int(bits >> shift & characterMask)]
             }
 
-            isEven = !isEven
-            count += 1
-
-            if count == bitsPerCharacter {
-                hash[pos] = alphabet[char]
-                pos += 1
-                count = 0
-                char = 0
-            }
-        } while pos < precision
-
-        return String(hash)
+            return precision
+        }
 
     }
 

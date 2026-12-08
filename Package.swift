@@ -4,6 +4,12 @@ import PackageDescription
 
 let package = Package(
     name: "Geoflash",
+    platforms: [
+        .macOS(.v12),
+        .iOS(.v15),
+        .tvOS(.v15),
+        .watchOS(.v9)
+    ],
     products: [
         .library(
             name: "Geoflash",
