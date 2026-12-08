@@ -79,6 +79,24 @@ final class GeoflashDocumentationTests: XCTestCase {
 
     }
 
+    func testErrorExample() {
+
+        do {
+            let hash = try Geoflash.encode(latitude: 91, longitude: 0)
+
+            XCTFail("Expected an error, got \(hash)")
+        } catch {
+            // Typed throws make the switch exhaustive without a default case.
+            switch error {
+            case .invalidLatitude:
+                break
+            case .invalidLongitude, .invalidPrecision, .invalidLength, .invalidCharacter:
+                XCTFail("Expected invalidLatitude, got \(error)")
+            }
+        }
+
+    }
+
     func testPrivacyExample() throws {
 
         let area = try Geoflash.encode(latitude: 38.897, longitude: -77.036, precision: 6)
