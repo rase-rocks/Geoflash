@@ -3,9 +3,10 @@ import XCTest
 
 @testable import Geoflash
 
-/// Compares Geoflash with ``ReferenceGeohash`` over seeded random samples.
+/// Checks properties of Geoflash over seeded random samples.
 ///
-/// These tests guard rewrites of encode and decode: any change in output fails them. Set
+/// One test compares encode and decode with ``ReferenceGeohash``, so it guards rewrites: any
+/// change in output fails it. Another checks that `Bounds.contains` agrees with encode. Set
 /// `GEOFLASH_PROPERTY_SAMPLES` in the environment for a deeper run than the default.
 final class GeoflashPropertyTests: XCTestCase {
 
@@ -19,21 +20,99 @@ final class GeoflashPropertyTests: XCTestCase {
 
     func testEncodeAndDecodeMatchTheReference() {
 
+        checkSamples { generator in
+            let sample = Sample.random(using: &generator)
+            let problems = problems(with: sample)
+
+            return problems.isEmpty
+                ? nil
+                : "\(sample): " + problems.joined(separator: "; ")
+        }
+
+    }
+
+    func testContainsAgreesWithEncode() {
+
+        // A point near a cell must be inside it exactly when encoding the point at the cell's
+        // precision gives the cell's hash. Points off the globe are never inside: encode
+        // rejects them.
+        checkSamples { generator in
+            let sample = Sample.random(using: &generator)
+
+            do {
+                let hash = try Geoflash.encode(latitude: sample.latitude,
+                                               longitude: sample.longitude,
+                                               precision: sample.precision)
+                let bounds = try Geoflash.bounds(geohash: hash)
+                let latitude = nearbyValue(around: bounds.latitude, using: &generator)
+                let longitude = nearbyValue(around: bounds.longitude, using: &generator)
+                let isInside = bounds.contains(latitude: latitude, longitude: longitude)
+                let isInCell = (try? Geoflash.encode(latitude: latitude,
+                                                     longitude: longitude,
+                                                     precision: sample.precision)) == hash
+
+                guard isInside != isInCell else { return nil }
+
+                return "cell \(hash), latitude \(latitude), longitude \(longitude): "
+                    + "contains says \(isInside), encode says \(isInCell)"
+            } catch {
+                return "\(sample) threw \(error)"
+            }
+        }
+
+    }
+
+    /// Draws ``sampleCount`` seeded samples then reports each one that `check` finds failing.
+    ///
+    /// Every failure names the seed, so it can be replayed. The test stops after
+    /// ``failureLimit`` failures.
+    ///
+    /// - Parameter check: Draws a sample from the generator then returns a description of how
+    ///   it fails, or `nil` when it passes.
+    private func checkSamples(_ check: (inout SplitMix64) -> String?) {
+
         let seed = UInt64.random(in: .min ... .max)
         var generator = SplitMix64(seed: seed)
         var failureCount = 0
 
         for index in 0..<Self.sampleCount {
-            let sample = Sample.random(using: &generator)
-            let problems = problems(with: sample)
+            guard let failure = check(&generator) else { continue }
 
-            guard !problems.isEmpty else { continue }
-
-            XCTFail("seed \(seed), sample \(index), \(sample): "
-                + problems.joined(separator: "; "))
+            XCTFail("seed \(seed), sample \(index), \(failure)")
             failureCount += 1
 
             guard failureCount < Self.failureLimit else { break }
+        }
+
+    }
+
+    /// Returns a value on or near `range`.
+    ///
+    /// Six in ten are an end of the range or one ulp either side of an end, where cell
+    /// membership changes. The rest are uniform within one width of the range, so they land in
+    /// the range or in a neighbour, sometimes off the globe.
+    private func nearbyValue<T: RandomNumberGenerator>(
+        around range: Geoflash.Range,
+        using generator: inout T
+    ) -> Double {
+
+        let width = range.max - range.min
+
+        switch Int.random(in: 0..<10, using: &generator) {
+        case 0:
+            return range.min
+        case 1:
+            return range.max
+        case 2:
+            return range.min.nextDown
+        case 3:
+            return range.min.nextUp
+        case 4:
+            return range.max.nextDown
+        case 5:
+            return range.max.nextUp
+        default:
+            return Double.random(in: (range.min - width)...(range.max + width), using: &generator)
         }
 
     }
