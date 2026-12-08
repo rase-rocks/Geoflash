@@ -62,8 +62,8 @@ Release build on an Apple M3 Max, 0.1.0 then 0.2.0:
 | Operation | 0.1.0 | 0.2.0 |
 |---|---|---|
 | Encode, precision 12 | 196 ns | 67 ns |
-| Decode to a point (0.1.0) or to bounds (0.2.0) | 2.4 M-BM-5s | 21 ns |
-| Decode to a polygon | 2.6 M-BM-5s | 273 ns |
+| Decode to a point (0.1.0) or to bounds (0.2.0) | 2.4 µs | 21 ns |
+| Decode to a polygon | 2.6 µs | 273 ns |
 | Reject an 8 MB string | 188 ms | 6 ns |
 
 0.1.0's polygon had four corners. 0.2.0's is a closed ring of five positions.
