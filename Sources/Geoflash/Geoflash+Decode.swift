@@ -33,21 +33,13 @@ extension Geoflash {
         }
 
         let bitCount = bytes.count * bitsPerCharacter
-        var lonIndex: UInt64 = 0
-        var latIndex: UInt64 = 0
-        var position = 0
 
-        // Bits alternate longitude then latitude from the most significant end. Taking one of
-        // each per pass keeps a parity branch out of the loop.
-        while position < bitCount {
-            lonIndex = lonIndex << 1 | (bits >> (bitCount - 1 - position) & 1)
-            position += 1
-
-            guard position < bitCount else { break }
-
-            latIndex = latIndex << 1 | (bits >> (bitCount - 1 - position) & 1)
-            position += 1
-        }
+        // Bits alternate longitude then latitude from the most significant end. Longitude bits
+        // therefore sit at positions with the parity of bitCount - 1, latitude bits at the
+        // other parity. Shifting an axis onto the even positions lets one compaction gather
+        // its bits in order, replacing a loop of one pass a bit.
+        let lonIndex = compactEvenBits(bits >> ((bitCount & 1) ^ 1))
+        let latIndex = compactEvenBits(bits >> (bitCount & 1))
 
         let lonStep = 360 / Double(UInt64(1) << ((bitCount + 1) / 2))
         let latStep = 180 / Double(UInt64(1) << (bitCount / 2))
@@ -58,6 +50,22 @@ extension Geoflash {
             latitude: Range(unchecked: latMin, max: latMin + latStep),
             longitude: Range(unchecked: lonMin, max: lonMin + lonStep)
         )
+
+    }
+
+    /// Gathers the bits at the even positions of `value` into the low half, keeping their order.
+    ///
+    /// Bit 2n of `value` becomes bit n of the result; the odd bits are dropped. This is the
+    /// standard Morton code de-interleave.
+    static func compactEvenBits(_ value: UInt64) -> UInt64 {
+
+        var bits = value & 0x5555_5555_5555_5555
+        bits = (bits | bits >> 1) & 0x3333_3333_3333_3333
+        bits = (bits | bits >> 2) & 0x0F0F_0F0F_0F0F_0F0F
+        bits = (bits | bits >> 4) & 0x00FF_00FF_00FF_00FF
+        bits = (bits | bits >> 8) & 0x0000_FFFF_0000_FFFF
+        bits = (bits | bits >> 16) & 0x0000_0000_FFFF_FFFF
+        return bits
 
     }
 

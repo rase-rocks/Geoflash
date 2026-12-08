@@ -74,6 +74,28 @@ final class GeoflashDecodeTests: XCTestCase {
 
     }
 
+    func testCompactEvenBitsKeepsEvenBitsInOrder() {
+
+        XCTAssertEqual(Geoflash.compactEvenBits(0x5555_5555_5555_5555), 0xFFFF_FFFF)
+        XCTAssertEqual(Geoflash.compactEvenBits(0xAAAA_AAAA_AAAA_AAAA), 0)
+        XCTAssertEqual(Geoflash.compactEvenBits(1 << 62), 1 << 31)
+
+        let seed = UInt64.random(in: .min ... .max)
+        var generator = SplitMix64(seed: seed)
+
+        for _ in 0..<1_000 {
+            let value = generator.next()
+            var expected: UInt64 = 0
+
+            for bit in 0..<32 {
+                expected |= (value >> (2 * bit) & 1) << bit
+            }
+
+            XCTAssertEqual(Geoflash.compactEvenBits(value), expected, "seed \(seed), \(value)")
+        }
+
+    }
+
     func testLongButValidHashThrows() {
 
         // A hash composed entirely of valid alphabet characters but far longer than the
