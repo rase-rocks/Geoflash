@@ -6,38 +6,97 @@ final class GeoflashEncodeTests: XCTestCase {
     let talcaLatitude = -35.43046303643829
     let talcaLongitude = -71.65901184082031
 
-    func testOutOfRangeEncoding() {
+    func testOutOfRangeLatitudeThrows() {
 
-        let smallestValue = Double.leastNormalMagnitude
-
-        let rnd: (Double, Double) -> Double = { [
-            Double.random(in: -1_000_000...($0 - smallestValue)),
-            Double.random(in: ($1 + smallestValue)...1_000_000)
-        ].randomElement()! }
+        let seed = UInt64.random(in: .min ... .max)
+        var generator = SplitMix64(seed: seed)
 
         for _ in 0..<1_000 {
-            let invalidLatitude = rnd(-90, 90)
-            let invalidLongitude = rnd(-180, 180)
+            let latitude = randomValue(outside: -90...90, using: &generator)
 
-            XCTAssertThrowsError(try Geoflash.encode(latitude: invalidLatitude,
-                                                     longitude: invalidLongitude))
+            XCTAssertThrowsError(try Geoflash.encode(latitude: latitude, longitude: 0),
+                                 "seed \(seed), latitude \(latitude)")
         }
 
     }
 
-    func testOutOfRangePrecision() {
+    func testOutOfRangeLongitudeThrows() {
 
-        let invalidPrecision = { [
-            Int.random(in: Int.min...0),
-            Int.random(in: 13...Int.max)
-        ].randomElement()! }
+        let seed = UInt64.random(in: .min ... .max)
+        var generator = SplitMix64(seed: seed)
 
         for _ in 0..<1_000 {
-            let precision = invalidPrecision()
+            let longitude = randomValue(outside: -180...180, using: &generator)
+
+            XCTAssertThrowsError(try Geoflash.encode(latitude: 0, longitude: longitude),
+                                 "seed \(seed), longitude \(longitude)")
+        }
+
+    }
+
+    func testOutOfRangePrecisionThrows() {
+
+        let seed = UInt64.random(in: .min ... .max)
+        var generator = SplitMix64(seed: seed)
+
+        for _ in 0..<1_000 {
+            let precision = Bool.random(using: &generator)
+                ? Int.random(in: Int.min...0, using: &generator)
+                : Int.random(in: 13...Int.max, using: &generator)
 
             XCTAssertThrowsError(try Geoflash.encode(latitude: talcaLatitude,
                                                      longitude: talcaLongitude,
-                                                     precision: precision))
+                                                     precision: precision),
+                                 "seed \(seed), precision \(precision)")
+        }
+
+    }
+
+    func testEdgeCaseArgumentsThrow() {
+
+        // Each case breaks one argument and keeps the others valid, so every check is
+        // tested on its own. The parentheses matter: -90.0.nextDown is -(90.0.nextDown),
+        // which is a valid latitude.
+        let cases: [(latitude: Double, longitude: Double, precision: Int)] = [
+            (.nan, 0, 12),
+            (.infinity, 0, 12),
+            (-.infinity, 0, 12),
+            (90.0.nextUp, 0, 12),
+            ((-90.0).nextDown, 0, 12),
+            (0, .nan, 12),
+            (0, .infinity, 12),
+            (0, -.infinity, 12),
+            (0, 180.0.nextUp, 12),
+            (0, (-180.0).nextDown, 12),
+            (0, 0, 0),
+            (0, 0, 13),
+            (0, 0, .min),
+            (0, 0, .max)
+        ]
+
+        for (latitude, longitude, precision) in cases {
+            XCTAssertThrowsError(try Geoflash.encode(latitude: latitude,
+                                                     longitude: longitude,
+                                                     precision: precision),
+                                 "\(latitude), \(longitude), precision \(precision)")
+        }
+
+    }
+
+    func testExtremeCoordinates() throws {
+
+        let cases: [(latitude: Double, longitude: Double, hash: String)] = [
+            (90, 180, "zzzzzzzzzzzz"),
+            (-90, -180, "000000000000"),
+            (90, -180, "bpbpbpbpbpbp"),
+            (-90, 180, "pbpbpbpbpbpb"),
+            (-0.0, -0.0, "s00000000000")
+        ]
+
+        for (latitude, longitude, hash) in cases {
+            XCTAssertEqual(try Geoflash.encode(latitude: latitude, longitude: longitude),
+                           hash,
+                           "\(latitude), \(longitude)")
         }
 
     }
@@ -85,6 +144,18 @@ final class GeoflashEncodeTests: XCTestCase {
                                          longitude: talcaLongitude,
                                          precision: 12)
         }
+
+    }
+
+    /// Returns a random value below or above `bounds`, at most a million away from zero.
+    private func randomValue<T: RandomNumberGenerator>(
+        outside bounds: ClosedRange<Double>,
+        using generator: inout T
+    ) -> Double {
+
+        return Bool.random(using: &generator)
+            ? Double.random(in: -1_000_000...bounds.lowerBound.nextDown, using: &generator)
+            : Double.random(in: bounds.upperBound.nextUp...1_000_000, using: &generator)
 
     }
 
