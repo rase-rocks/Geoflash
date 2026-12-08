@@ -2,8 +2,8 @@ extension Geoflash {
 
     /// The area a geohash covers.
     ///
-    /// Each geohash covers a cell of the grid its length selects. The cells of one length tile
-    /// the globe without gaps or overlaps.
+    /// Get one from ``Geoflash/bounds(geohash:)``. Each geohash covers a cell of the grid its
+    /// length selects. The cells of one length tile the globe without gaps or overlaps.
     public struct Bounds: Sendable, Hashable {
 
         /// The latitudes the area covers.

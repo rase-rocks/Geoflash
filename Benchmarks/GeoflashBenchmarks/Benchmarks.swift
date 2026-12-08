@@ -43,6 +43,18 @@ func runBenchmarks() {
         return sum
     }
 
+    checksum &+= benchmark("decode to bounds", operationCount: inputCount) {
+        var sum = 0
+
+        for hash in hashes {
+            let bounds = try? Geoflash.bounds(geohash: hash)
+
+            sum &+= Int(truncatingIfNeeded: bounds?.latitude.max.bitPattern ?? 0)
+        }
+
+        return sum
+    }
+
     checksum &+= benchmark("decode to a point", operationCount: inputCount) {
         var sum = 0
 

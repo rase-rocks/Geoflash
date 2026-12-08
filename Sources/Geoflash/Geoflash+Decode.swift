@@ -1,18 +1,27 @@
 extension Geoflash {
 
-    /// Decodes a hash into the latitudes and longitudes its cell covers.
+    /// Decodes a [Geohash](https://en.wikipedia.org/wiki/Geohash) into the area it covers.
+    ///
+    /// A valid geohash has 1 to 12 characters, each a digit 0-9 or a lower case letter from
+    /// `bcdefghjkmnpqrstuvwxyz`: the English alphabet without `a`, `i`, `l` and `o`.
+    ///
+    /// ```swift
+    /// let bounds = try Geoflash.bounds(geohash: "63tn3q") // Talca, South America
+    /// // bounds.center: (latitude: -35.42816162109375, longitude: -71.6583251953125)
+    /// // bounds.polygon: a closed GeoJSON ring of five [longitude, latitude] positions
+    /// ```
     ///
     /// The bounds are exact. Every bound is a multiple of 180 or 360 divided by a power of two
-    /// whose numerator stays below 2^39, so a `Double` holds it exactly. Bisection gives the same
-    /// values bit for bit.
+    /// whose numerator stays below 2^39, so a `Double` holds it exactly.
     ///
-    /// - Throws: ``Geoflash/CodingError/invalidGeohash`` when `hash` is not 1 to 12 characters
-    ///   from the ``alphabet``.
-    static func decode(
-        rangeOf hash: String
-    ) throws -> (latitude: Geoflash.Range, longitude: Geoflash.Range) {
+    /// - Parameter geohash: The geohash to decode.
+    ///
+    /// - Returns: The latitudes and longitudes the geohash covers.
+    ///
+    /// - Throws: ``Geoflash/CodingError/invalidGeohash`` when `geohash` is not valid.
+    public static func bounds(geohash: String) throws -> Bounds {
 
-        let bytes = hash.utf8
+        let bytes = geohash.utf8
 
         // Valid hashes are ASCII, so the UTF-8 count is the character count. Reading it first
         // rejects oversized input without walking it.
@@ -46,10 +55,8 @@ extension Geoflash {
         let lonMin = -180 + Double(lonIndex) * lonStep
         let latMin = -90 + Double(latIndex) * latStep
 
-        return (
-            latitude: Range(unchecked: latMin, max: latMin + latStep),
-            longitude: Range(unchecked: lonMin, max: lonMin + lonStep)
-        )
+        return Bounds(latitude: Range(unchecked: latMin, max: latMin + latStep),
+                      longitude: Range(unchecked: lonMin, max: lonMin + lonStep))
 
     }
 
@@ -97,7 +104,7 @@ extension Geoflash {
         maxPointDistance: Double = 0.000001
     ) throws -> [[Double]] {
 
-        let range = try decode(rangeOf: geohash)
+        let range = try bounds(geohash: geohash)
 
         let pointDistance = max(
             abs(range.latitude.max - range.latitude.min),

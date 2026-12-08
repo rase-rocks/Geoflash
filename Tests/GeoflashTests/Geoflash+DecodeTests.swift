@@ -13,7 +13,7 @@ final class GeoflashDecodeTests: XCTestCase {
         ]
 
         for invalidHash in invalidHashes {
-            XCTAssertThrowsError(try Geoflash.decode(rangeOf: invalidHash), invalidHash)
+            XCTAssertThrowsError(try Geoflash.bounds(geohash: invalidHash), invalidHash)
             XCTAssertThrowsError(try Geoflash.decode(geohash: invalidHash), invalidHash)
         }
 
@@ -66,11 +66,11 @@ final class GeoflashDecodeTests: XCTestCase {
         let isValid = Geoflash.validPrecisions.contains(hash.count)
             && hash.allSatisfy { Geoflash.alphabet.contains($0) }
         let decodesToPoints = (try? Geoflash.decode(geohash: hash)) != nil
-        let decodesToRange = (try? Geoflash.decode(rangeOf: hash)) != nil
+        let decodesToBounds = (try? Geoflash.bounds(geohash: hash)) != nil
         let message = "seed \(seed), hash \(hash.debugDescription)"
 
         XCTAssertEqual(decodesToPoints, isValid, message, file: file, line: line)
-        XCTAssertEqual(decodesToRange, isValid, message, file: file, line: line)
+        XCTAssertEqual(decodesToBounds, isValid, message, file: file, line: line)
 
     }
 
@@ -104,7 +104,7 @@ final class GeoflashDecodeTests: XCTestCase {
         let longValidHash = String(repeating: "b", count: 200)
 
         XCTAssertThrowsError(try Geoflash.decode(geohash: longValidHash))
-        XCTAssertThrowsError(try Geoflash.decode(rangeOf: longValidHash))
+        XCTAssertThrowsError(try Geoflash.bounds(geohash: longValidHash))
 
     }
 
@@ -120,19 +120,19 @@ final class GeoflashDecodeTests: XCTestCase {
 
     }
 
-    func testKnownValueRangeOf() throws {
+    func testKnownValueBounds() throws {
 
         // Test hash taken from
         // https://github.com/nh7a/Geohash/blob/master/Tests/GeohashTests/GeohashTests.swift
         let knownHash = "u4pruydqqvj"
 
-        let (lat, lon) = try Geoflash.decode(rangeOf: knownHash)
+        let bounds = try Geoflash.bounds(geohash: knownHash)
 
-        XCTAssertEqual(lat.min, 57.649109959602356)
-        XCTAssertEqual(lat.max, 57.649111300706863)
+        XCTAssertEqual(bounds.latitude.min, 57.649109959602356)
+        XCTAssertEqual(bounds.latitude.max, 57.649111300706863)
 
-        XCTAssertEqual(lon.min, 10.407439023256302)
-        XCTAssertEqual(lon.max, 10.407440364360809)
+        XCTAssertEqual(bounds.longitude.min, 10.407439023256302)
+        XCTAssertEqual(bounds.longitude.max, 10.407440364360809)
 
     }
 

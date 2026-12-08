@@ -61,7 +61,8 @@ final class GeoflashPropertyTests: XCTestCase {
                 problems.append("\(hash) is not \(sample.precision) alphabet characters")
             }
 
-            let (latitude, longitude) = try Geoflash.decode(rangeOf: hash)
+            let bounds = try Geoflash.bounds(geohash: hash)
+            let (latitude, longitude) = (bounds.latitude, bounds.longitude)
             let reference = ReferenceGeohash.decode(hash)
 
             if !isIdentical(latitude, reference.latitude)
